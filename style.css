@@ -161,6 +161,8 @@ body, html {
     transform: translateZ(0); /* 开启 GPU 加速 */
     z-index: 0;
     transition: background-image 1s ease-in-out;
+    /* 确保背景层不响应触摸事件，减少计算 */
+    pointer-events: none;
 }
 
 /* 添加一个纯色遮罩层模拟变暗效果，比 filter 性能好 */
@@ -172,15 +174,21 @@ body, html {
     width: 100%;
     height: 100%;
     background: rgba(0,0,0,0.7); /* 深色遮罩 */
-    /* 仅在支持的浏览器启用 backdrop-filter */
-    -webkit-backdrop-filter: blur(20px);
-    backdrop-filter: blur(20px);
+    /* 降低模糊半径，10px 在手机上效果足够且能大幅提升帧率 */
+    -webkit-backdrop-filter: blur(10px);
+    backdrop-filter: blur(10px);
 }
 /* 降级方案：如果不支持 backdrop-filter，加深遮罩颜色 */
-@supports not ((-webkit-backdrop-filter: blur(20px)) or (backdrop-filter: blur(20px))) {
+@supports not ((-webkit-backdrop-filter: blur(10px)) or (backdrop-filter: blur(10px))) {
     .slide-blur-bg::after {
         background: rgba(0,0,0,0.9); /* 更黑的背景，保证文字清晰 */
     }
+}
+
+/* 针对烟花画布的优化 */
+#fireworks {
+    /* 解决部分手机 Canvas 边缘锯齿 */
+    image-rendering: auto;
 }
 
 .slide-wrapper {
@@ -202,6 +210,13 @@ body, html {
     opacity: 0;
     transform: scale(1);
     z-index: 2;
+    /* 开启 3D 硬件加速，减少切换时的闪烁 */
+    transform: translate3d(0, 0, 0);
+    -webkit-transform: translate3d(0, 0, 0);
+    /* 告诉浏览器这些属性会变，提前准备好图层 */
+    will-change: opacity, transform;
+    /* 优化图片渲染质量 */
+    image-rendering: -webkit-optimize-contrast;
     /* 核心修复：防止 iOS/Android 切换闪烁 */
     -webkit-backface-visibility: hidden;
     backface-visibility: hidden;
@@ -209,8 +224,6 @@ body, html {
     transform-style: preserve-3d;
     /* 优化过渡曲线 */
     transition: opacity 1.5s linear, transform 6s cubic-bezier(0.25, 0.46, 0.45, 0.94);
-    /* 极限优化：启用 GPU 加速，但限制属性以防内存泄漏 */
-    will-change: opacity, transform;
 }
 
 .slide-item.active {

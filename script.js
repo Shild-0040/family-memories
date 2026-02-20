@@ -106,22 +106,32 @@ document.addEventListener('DOMContentLoaded', () => {
         }
     });
     
-    // 4. 加载剩余资源 (关键修复：恢复后台加载)
+    // 4. 加载剩余资源 (关键修复：改为串行队列加载，彻底解决手机端并发过多导致图片加载失败的问题)
     function loadRemainingAssets() {
-        console.log('Loading remaining assets in background...');
-        assetsToLoad.forEach(asset => {
-            if (!asset.isCritical) {
-                // 错峰加载，避免卡顿
-                setTimeout(() => {
-                    loadSingleAsset(asset, false);
-                }, 100 * (asset.index - CRITICAL_COUNT));
-            }
-        });
+        console.log('Loading remaining assets in sequence queue...');
+        const nonCriticalAssets = assetsToLoad.filter(asset => !asset.isCritical);
+        let queueIndex = 0;
+
+        function loadNextInQueue() {
+            if (queueIndex >= nonCriticalAssets.length) return;
+            const asset = nonCriticalAssets[queueIndex];
+            
+            loadSingleAsset(asset, false, () => {
+                queueIndex++;
+                // 延迟 50ms 加载下一张，给手机 CPU 喘息时间，防止滑动卡顿
+                setTimeout(loadNextInQueue, 50);
+            });
+        }
+        
+        loadNextInQueue();
     }
 
-    // 通用加载函数
-    function loadSingleAsset(asset, isCritical) {
-        if (asset.element.dataset.loaded) return; 
+    // 通用加载函数 (增加回调支持与 decode API 优化)
+    function loadSingleAsset(asset, isCritical, callback) {
+        if (asset.element.dataset.loaded) {
+            if (callback) callback();
+            return;
+        }
 
         if (asset.type === 'IMG') {
             const img = new Image();
@@ -129,9 +139,24 @@ document.addEventListener('DOMContentLoaded', () => {
             const handleImageLoad = () => {
                 asset.element.src = asset.src;
                 asset.element.removeAttribute('data-src');
-                asset.element.dataset.loaded = "true";
-                // 移除 display hack，直接显示
-                if (isCritical) updateProgress(true);
+                
+                // 性能优化：调用 decode() 确保图片解码完成再插入，避免黑屏闪烁
+                if (asset.element.decode) {
+                    asset.element.decode().then(() => {
+                        asset.element.dataset.loaded = "true";
+                        if (isCritical) updateProgress(true);
+                        if (callback) callback();
+                    }).catch(() => {
+                        // 解码失败也能继续
+                        asset.element.dataset.loaded = "true";
+                        if (isCritical) updateProgress(true);
+                        if (callback) callback();
+                    });
+                } else {
+                    asset.element.dataset.loaded = "true";
+                    if (isCritical) updateProgress(true);
+                    if (callback) callback();
+                }
             };
 
             img.onload = handleImageLoad;
@@ -139,6 +164,7 @@ document.addEventListener('DOMContentLoaded', () => {
             img.onerror = () => {
                 console.warn(`Image load failed: ${asset.src}`);
                 if (isCritical) updateProgress(true);
+                if (callback) callback(); // 失败也要继续队列，不能卡死
             };
             img.src = asset.src;
         } else if (asset.type === 'VIDEO') {
@@ -151,6 +177,7 @@ document.addEventListener('DOMContentLoaded', () => {
                 if (!asset.element.dataset.loaded) {
                     asset.element.dataset.loaded = "true";
                     if (isCritical) updateProgress(true);
+                    if (callback) callback();
                 }
             };
             
@@ -160,10 +187,12 @@ document.addEventListener('DOMContentLoaded', () => {
                 if (!asset.element.dataset.loaded) {
                     asset.element.dataset.loaded = "true";
                     if (isCritical) updateProgress(true);
+                    if (callback) callback();
                 }
             };
             
             if (isCritical) asset.element.load();
+            else if (callback) callback(); // 非关键视频不等待加载完成
         }
     }
 
@@ -370,31 +399,36 @@ document.addEventListener('DOMContentLoaded', () => {
     }
 
     function endSlideshow() {
-        // 1. 停止并销毁视频 (核心修复：彻底杀死原生播放器)
+        // 1. 停止并释放所有媒体资源 (防止内存溢出导致手机浏览器崩溃)
         slides.forEach(slide => {
             if (slide.tagName === 'VIDEO') {
                 try {
                     slide.pause();
-                    slide.src = ""; // 清空源
-                    slide.load();   // 重置
-                    slide.remove(); // 直接从 DOM 移除
+                    slide.src = "";
+                    slide.load();   
+                    slide.remove(); 
                 } catch(e) {
                     console.error('Error destroying video:', e);
                 }
+            } else if (slide.tagName === 'IMG') {
+                // 核心修复：清理所有图片的 src 以释放手机显存，防止进入烟花页时卡死
+                slide.src = "data:image/gif;base64,R0lGODlhAQABAIAAAAAAAP///yH5BAEAAAAALAAAAAABAAEAAAIBRAA7";
             }
         });
 
         // 2. 音频处理
         bgm.pause();
-        bgm.currentTime = 0; 
+        bgm.currentTime = 0;
         bgm.volume = 0;
         bgm.play().then(() => fadeInAudio(bgm, 0.5)).catch(console.error);
         
-        // 3. 界面切换 (立即隐藏，不要等待动画)
-        // 这里的优先级最高，防止被卡住
-        slideshowContainer.style.display = 'none'; 
+        // 3. 界面切换
+        slideshowContainer.style.display = 'none';
         slideshowContainer.style.opacity = 0;
         slideshowContainer.style.pointerEvents = 'none';
+        
+        // 清理模糊背景，释放巨大的 GPU 内存消耗
+        slideBlurBg.style.backgroundImage = 'none';
 
         endingScreen.classList.add('visible');
         

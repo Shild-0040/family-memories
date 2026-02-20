@@ -58,31 +58,32 @@
                 优化策略：
                 1. 前 3 张图片直接加载 (src)，确保首屏秒开
                 2. 后续图片使用懒加载 (data-src)
-                3. 添加 decoding="sync" 强制同步解码 (最稳妥)
+                3. 使用 decoding="async" 避免阻塞主线程
+                4. 添加 loading="lazy" 利用浏览器原生懒加载
             -->
-            <img src="image/1769655347454.jpg" class="slide-item active" alt="" decoding="sync">
-            <img src="image/1769655416571.jpg" class="slide-item" alt="" decoding="sync">
-            <img src="image/1769655544496.jpg" class="slide-item" alt="" decoding="sync">
+            <img src="image/1769655347454.jpg" class="slide-item active" alt="" decoding="async">
+            <img src="image/1769655416571.jpg" class="slide-item" alt="" decoding="async">
+            <img src="image/1769655544496.jpg" class="slide-item" alt="" decoding="async">
             
-            <img data-src="image/1769655544503.jpg" class="slide-item" alt="" decoding="async">
-            <img data-src="image/1769655544510.jpg" class="slide-item" alt="" decoding="async">
-            <img data-src="image/1769655544518.jpg" class="slide-item" alt="" decoding="async">
-            <img data-src="image/1769655544529.jpg" class="slide-item" alt="" decoding="async">
-            <img data-src="image/1769655544541.jpg" class="slide-item" alt="" decoding="async">
-            <img data-src="image/1769655544554.jpg" class="slide-item" alt="" decoding="async">
-            <img data-src="image/1769655544563.jpg" class="slide-item" alt="" decoding="async">
-            <img data-src="image/1769655544571.jpg" class="slide-item" alt="" decoding="async">
-            <img data-src="image/1769655544585.jpg" class="slide-item" alt="" decoding="async">
-            <img data-src="image/IMG_20250216_215641.jpg" class="slide-item" alt="" decoding="async">
-            <img data-src="image/Image_410523003334853.jpg" class="slide-item" alt="" decoding="async">
-            <img data-src="image/Image_411045321207807.jpg" class="slide-item" alt="" decoding="async">
-            <img data-src="image/mmexport1739713862119.jpg" class="slide-item" alt="" decoding="async">
-            <img data-src="image/mmexport1739713866041.jpg" class="slide-item" alt="" decoding="async">
-            <img data-src="image/mmexport1739713868688.jpg" class="slide-item" alt="" decoding="async">
-            <img data-src="image/mmexport1739713872473.jpg" class="slide-item" alt="" decoding="async">
-            <img data-src="image/mmexport1739713874579.jpg" class="slide-item" alt="" decoding="async">
-            <img data-src="image/mmexport1739713876468.jpg" class="slide-item" alt="" decoding="async">
-            <img data-src="image/mmexport1739713880658.jpg" class="slide-item" alt="" decoding="async">
+            <img data-src="image/1769655544503.jpg" class="slide-item" alt="" decoding="async" loading="lazy">
+            <img data-src="image/1769655544510.jpg" class="slide-item" alt="" decoding="async" loading="lazy">
+            <img data-src="image/1769655544518.jpg" class="slide-item" alt="" decoding="async" loading="lazy">
+            <img data-src="image/1769655544529.jpg" class="slide-item" alt="" decoding="async" loading="lazy">
+            <img data-src="image/1769655544541.jpg" class="slide-item" alt="" decoding="async" loading="lazy">
+            <img data-src="image/1769655544554.jpg" class="slide-item" alt="" decoding="async" loading="lazy">
+            <img data-src="image/1769655544563.jpg" class="slide-item" alt="" decoding="async" loading="lazy">
+            <img data-src="image/1769655544571.jpg" class="slide-item" alt="" decoding="async" loading="lazy">
+            <img data-src="image/1769655544585.jpg" class="slide-item" alt="" decoding="async" loading="lazy">
+            <img data-src="image/IMG_20250216_215641.jpg" class="slide-item" alt="" decoding="async" loading="lazy">
+            <img data-src="image/Image_410523003334853.jpg" class="slide-item" alt="" decoding="async" loading="lazy">
+            <img data-src="image/Image_411045321207807.jpg" class="slide-item" alt="" decoding="async" loading="lazy">
+            <img data-src="image/mmexport1739713862119.jpg" class="slide-item" alt="" decoding="async" loading="lazy">
+            <img data-src="image/mmexport1739713866041.jpg" class="slide-item" alt="" decoding="async" loading="lazy">
+            <img data-src="image/mmexport1739713868688.jpg" class="slide-item" alt="" decoding="async" loading="lazy">
+            <img data-src="image/mmexport1739713872473.jpg" class="slide-item" alt="" decoding="async" loading="lazy">
+            <img data-src="image/mmexport1739713874579.jpg" class="slide-item" alt="" decoding="async" loading="lazy">
+            <img data-src="image/mmexport1739713876468.jpg" class="slide-item" alt="" decoding="async" loading="lazy">
+            <img data-src="image/mmexport1739713880658.jpg" class="slide-item" alt="" decoding="async" loading="lazy">
             
             <!-- 视频放在最后 -->
             <video 
